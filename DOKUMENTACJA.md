@@ -1,6 +1,12 @@
-# CreativeCrafts Faktury 0.7 — Windows
+# CreativeCrafts Faktury 0.8 — Windows
 
 Rozpakuj całą paczkę i uruchom URUCHOM.bat. Wymagany Python 3.9.2+ (testowano 3.12); pierwsze uruchomienie instaluje reportlab, lxml i cryptography w prywatnym .venv. To paczka źródłowa z launcherem BAT, bez instalatora EXE. START_WINDOWS.html zawiera instrukcję.
+
+## Zamówienia z Base — wersja 0.8
+
+Przy każdym zamówieniu widoczny jest stan faktury: Nieprzygotowana lub Przygotowana z jej numerem. Osobna kolumna pokazuje przekazanie do Base, datę potwierdzenia lub błąd. Po przygotowaniu faktury zostajesz na liście zamówień. Dostępne są szczegóły, PDF i przekazanie do Base; przy istniejącej fakturze nie jest już pokazywany przycisk przygotowania kolejnej. B2B wymaga potwierdzenia w produkcyjnym KSeF, jak wcześniej.
+
+Statusy odtwarzają się z lokalnej bazy również dla wcześniejszych faktur po restarcie i ponownym pobraniu zamówień. Dotyczą dokumentów przygotowanych przez ten program; nie potwierdzają faktur z innych systemów. Starsze wysyłki zachowują status, choć nie mają zapisanej daty.
 
 ## Przekazanie do Base — lista faktur
 

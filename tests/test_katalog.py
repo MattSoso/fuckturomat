@@ -112,6 +112,34 @@ class Catalogue(unittest.TestCase):
             self.assertIn('faktury.sqlite3',z.namelist())
     def test_offline_archive_has_no_api(self):
         self.assertFalse(hasattr(app.ft,'Client'));self.assertFalse(hasattr(app.ft,'start'))
+    def test_order_state_keeps_invoice_and_transfer_after_restart_and_sync(self):
+        d=self.doc();d.update(base_id=100,order_id=200);iid=app.issue(d)
+        order={'order_id':200,'confirmed':True,'invoice_fullname':'Test'}
+        with patch.object(app,'base',return_value={'orders':[order]}):app.sync_orders(7)
+        server=app.HTTPServer(('127.0.0.1',0),app.Handler)
+        thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
+        url=f'http://127.0.0.1:{server.server_port}'
+        opener=urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
+        try:
+            opener.open(url+'/start?key='+app.SESSION).read()
+            def state():return json.loads(opener.open(url+'/api/state').read())
+            first=state();self.assertEqual(first['orders'][0]['order_id'],200)
+            self.assertEqual(first['invoices'][0]['id'],iid);self.assertEqual(first['invoices'][0]['sent'],0)
+            with patch.object(app,'base',side_effect=app.Problem('Timeout')):
+                with self.assertRaises(app.Problem):app.upload_invoice(iid)
+            self.assertEqual(state()['invoices'][0]['base_error'],'Timeout')
+            with patch.object(app,'base',side_effect=[{'invoices':[{'invoice_id':100,'order_id':200}]},{'status':'SUCCESS'}]):
+                app.upload_invoice(iid)
+            sent=state()['invoices'][0]
+            self.assertEqual(sent['sent'],1);self.assertTrue(sent['base_sent_at']);self.assertEqual(sent['base_error'],'')
+            app.init()
+            with patch.object(app,'base',return_value={'orders':[order]}):app.sync_orders(7)
+            restored=state()['invoices'][0]
+            self.assertEqual(restored['number'],sent['number']);self.assertEqual(restored['sent'],1)
+            self.assertEqual(restored['base_sent_at'],sent['base_sent_at'])
+        finally:
+            server.shutdown();server.server_close();thread.join()
+
     def test_http_unified_list_contacts_and_removed_integration(self):
         self.archive();app.issue(self.doc());self.migrate()
         server=app.HTTPServer(('127.0.0.1',0),app.Handler);thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()

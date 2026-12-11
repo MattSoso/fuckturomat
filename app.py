@@ -658,7 +658,7 @@ class Handler(BaseHTTPRequestHandler):
                 with connect() as c:
                     orders = [json.loads(x[0]) for x in c.execute('SELECT payload FROM orders ORDER BY id DESC LIMIT 1000')]
                     invoices=[]
-                    for x in c.execute('SELECT id,number,order_id,base_id,sent,created,payload FROM invoices ORDER BY id DESC'):
+                    for x in c.execute('SELECT i.id,i.number,i.order_id,i.base_id,i.sent,i.created,i.payload,t.sent_at AS base_sent_at,t.error AS base_error FROM invoices i LEFT JOIN base_transfers t ON t.invoice_id=i.id ORDER BY i.id DESC'):
                         item=dict(x);doc=json.loads(item.pop('payload'))
                         item['buyer']=doc['buyer']['name'];item['currency']=doc.get('currency','PLN')
                         item['b2b']=bool(doc['buyer'].get('nip'));item['ksef_ready']=bool(doc.get('ksef_number') and doc.get('ksef_environment')=='prod')
