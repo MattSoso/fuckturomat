@@ -8,13 +8,6 @@ Przy każdym zamówieniu widoczny jest stan faktury: Nieprzygotowana lub Przygot
 
 Statusy odtwarzają się z lokalnej bazy również dla wcześniejszych faktur po restarcie i ponownym pobraniu zamówień. Dotyczą dokumentów przygotowanych przez ten program; nie potwierdzają faktur z innych systemów. Starsze wysyłki zachowują status, choć nie mają zapisanej daty.
 
-## Przekazanie do Base — lista faktur
-
-W „Moich fakturach” kolumna „Przekazanie do Base” pokazuje: Przekazana, Nieprzekazana, Błąd przekazania lub Nie dotyczy (brak powiązania z Base). Zakładki Wszystkie / Nieprzekazane / Przekazane mają liczniki uwzględniające wyszukiwanie i pozostałe filtry, przed podziałem na strony. Nieprzekazane obejmują również błędy przekazania.
-
-Potwierdzenie i data są zapisywane lokalnie dopiero po udanej odpowiedzi Base. Błąd pozostaje widoczny po ponownym uruchomieniu, a udane ponowienie usuwa go. Przy braku odpowiedzi serwera wynik może być nieznany — ponawiaj tę samą fakturę zgodnie z komunikatem. Status dotyczy wysłania PDF do Base, nie doręczenia klientowi ani przyjęcia przez KSeF.
-
-Wcześniejsze potwierdzenia przekazania są zachowane. Dla starych wysyłek program pokazuje brak daty, ponieważ poprzednia wersja jej nie zapisywała. Aktualizacja dodaje tabelę statusów bez zmiany faktur i numeracji. Dane statusów są zawarte w bazie i pełnej kopii ZIP.
 
 ## Aktualizacja
 
