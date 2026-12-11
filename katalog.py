@@ -102,13 +102,15 @@ def save_client(connect,values,valid_nip):
 def is_cost(data):
     return data.get('income') is False or str(data.get('income','')).lower() in ('0','no','false')
 
-def invoice_list(connect,query='',page=1,status='all',source_filter='all',document_type='all',page_size=50):
+def invoice_list(connect,query='',page=1,status='all',source_filter='all',document_type='all',page_size=50,base_filter='all'):
+    if base_filter not in ('all','unsent','sent'):raise ValueError('Nieprawidłowy filtr Base.')
     if source_filter not in ('all','local','archive') or document_type not in ('all','sales','costs','corrections') or status not in ('all','paid','unpaid','partial','overpayment','overdue'):
         raise ValueError('Nieprawidłowy filtr dokumentów.')
     needle=str(query).strip().casefold()[:200];rows=[]
     with connect() as c:
         c.execute('BEGIN')
         ledger={}
+        transfers={r['invoice_id']:dict(r) for r in c.execute('SELECT * FROM base_transfers')}
         for change in c.execute('SELECT * FROM payment_changes ORDER BY id'):
             ledger[(change['kind'],change['source'],change['invoice_id'])]=json.loads(change['payload'])
         if source_filter!='archive':
@@ -119,6 +121,8 @@ def invoice_list(connect,query='',page=1,status='all',source_filter='all',docume
                             document_label='Korekta VAT' if data.get('correction') else 'Faktura VAT',is_cost=False,is_correction=bool(data.get('correction')),has_pdf=True,has_attachments=False,
                             b2b=bool(data['buyer'].get('nip')),ksef_ready=bool(data.get('ksef_number') and data.get('ksef_environment')=='prod'),
                             ksef_status='KSeF: '+data['ksef_environment'] if data.get('ksef_number') else 'Przygotowana do KSeF')
+                transfer=transfers.get(item['id'],{})
+                item.update(base_sent_at=transfer.get('sent_at'),base_error=transfer.get('error'))
                 rows.append((item,data))
         if source_filter!='local':
             for row in c.execute('SELECT source,id,payload,(pdf IS NOT NULL AND length(pdf)>0) AS has_pdf,(attachments IS NOT NULL AND length(attachments)>0) AS has_attachments FROM ft_invoices'):
@@ -141,10 +145,13 @@ def invoice_list(connect,query='',page=1,status='all',source_filter='all',docume
         if change:payment=payments.summary(payment['gross'],change['paid'],change['due'],change['paid_date'],change['method'])
         if status=='overdue' and not payment['overdue']:continue
         if status in status_names and not (payment['status']==status_names[status] or status in ('paid','partial') and payment['status'].startswith(status_names[status]+' —')):continue
+        item['base_status']='not_applicable' if not item['base_id'] else 'sent' if item['sent'] else 'error' if item.get('base_error') else 'unsent'
         item['payment_info']=payment;result.append(item)
+    counts={'all':len(result),'sent':sum(i['base_status']=='sent' for i in result),'unsent':sum(i['base_status'] in ('unsent','error') for i in result)}
+    if base_filter!='all':result=[i for i in result if (i['base_status']=='sent' if base_filter=='sent' else i['base_status'] in ('unsent','error'))]
     result.sort(key=lambda row:(str(row['issued']),row['id'],row['kind'],row['source']),reverse=True)
     pages=max(1,(len(result)+page_size-1)//page_size);page=max(1,min(int(page),pages))
-    return {'total':len(result),'page':page,'pages':pages,'invoices':result[(page-1)*page_size:page*page_size]}
+    return {'base_counts':counts,'total':len(result),'page':page,'pages':pages,'invoices':result[(page-1)*page_size:page*page_size]}
 
 def export(z,c):
     rows=[]

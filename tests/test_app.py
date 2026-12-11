@@ -73,7 +73,16 @@ class Invoices(unittest.TestCase):
             return {'status':'SUCCESS'}
         with patch.object(app,'base',side_effect=fake):
             with self.assertRaises(app.Problem):app.upload_invoice(i)
+            with app.connect() as c:
+                self.assertEqual(c.execute('SELECT sent FROM invoices WHERE id=?',(i,)).fetchone()[0],0)
+                self.assertEqual(c.execute('SELECT error FROM base_transfers WHERE invoice_id=?',(i,)).fetchone()[0],'timeout')
             app.upload_invoice(i)
+            with app.connect() as c:
+                transfer=dict(c.execute('SELECT * FROM base_transfers WHERE invoice_id=?',(i,)).fetchone())
+                self.assertTrue(transfer['sent_at']);self.assertEqual(transfer['error'],'')
+            app.init()
+            app.upload_invoice(i)
+            with app.connect() as c:self.assertEqual(dict(c.execute('SELECT * FROM base_transfers WHERE invoice_id=?',(i,)).fetchone()),transfer)
         files=[p for m,p in calls if m=='addOrderInvoiceFile']
         self.assertEqual(files[0],files[1])
         with app.connect() as c:self.assertEqual(c.execute('SELECT sent FROM invoices').fetchone()[0],1)

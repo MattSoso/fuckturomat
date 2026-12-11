@@ -23,6 +23,27 @@ class Catalogue(unittest.TestCase):
     def migrate(self):
         with app.connect() as c:c.execute("DELETE FROM catalogue_migrations WHERE name='clients_v05'")
         app.init()
+    def test_base_status_filters_counts_and_legacy(self):
+        manual=app.issue(self.doc())
+        linked=[]
+        for n in range(3):
+            d=self.doc();d.update(base_id=100+n,order_id=200+n);linked.append(app.issue(d))
+        self.archive()
+        with app.connect() as c:
+            c.execute('UPDATE invoices SET sent=1 WHERE id=?',(linked[0],))
+            c.execute('INSERT INTO base_transfers (invoice_id,error) VALUES (?,?)',(linked[2],'Timeout'))
+        app.init()
+        result=katalog.invoice_list(app.connect,page_size=1,base_filter='unsent')
+        self.assertEqual(result['base_counts'],{'all':5,'sent':1,'unsent':2})
+        self.assertEqual(result['total'],2);self.assertEqual(result['pages'],2)
+        sent=katalog.invoice_list(app.connect,base_filter='sent')['invoices'][0]
+        self.assertEqual(sent['id'],linked[0]);self.assertIsNone(sent['base_sent_at'])
+        items=katalog.invoice_list(app.connect)['invoices']
+        self.assertEqual(next(i for i in items if i['kind']=='local' and i['id']==manual)['base_status'],'not_applicable')
+        self.assertEqual(next(i for i in items if i['id']==linked[2])['base_status'],'error')
+        self.assertEqual(katalog.invoice_list(app.connect,source_filter='archive')['base_counts'],{'all':1,'sent':0,'unsent':0})
+        with self.assertRaises(ValueError):katalog.invoice_list(app.connect,base_filter='invalid')
+
     def test_migration_preserves_invoices_and_contacts_idempotently(self):
         native=app.issue(self.doc());original=self.archive()
         contact={'name':'Firma Test','tax_no':'526-025-09-95','street':'Długa 1','post_code':'00-001','city':'Łódź','phone':'123456789','email':'test@example.com','country':'PL','bank_account':'original-extra'}

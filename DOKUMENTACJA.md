@@ -2,6 +2,14 @@
 
 Rozpakuj całą paczkę i uruchom URUCHOM.bat. Wymagany Python 3.9.2+ (testowano 3.12); pierwsze uruchomienie instaluje reportlab, lxml i cryptography w prywatnym .venv. To paczka źródłowa z launcherem BAT, bez instalatora EXE. START_WINDOWS.html zawiera instrukcję.
 
+## Przekazanie do Base — lista faktur
+
+W „Moich fakturach” kolumna „Przekazanie do Base” pokazuje: Przekazana, Nieprzekazana, Błąd przekazania lub Nie dotyczy (brak powiązania z Base). Zakładki Wszystkie / Nieprzekazane / Przekazane mają liczniki uwzględniające wyszukiwanie i pozostałe filtry, przed podziałem na strony. Nieprzekazane obejmują również błędy przekazania.
+
+Potwierdzenie i data są zapisywane lokalnie dopiero po udanej odpowiedzi Base. Błąd pozostaje widoczny po ponownym uruchomieniu, a udane ponowienie usuwa go. Przy braku odpowiedzi serwera wynik może być nieznany — ponawiaj tę samą fakturę zgodnie z komunikatem. Status dotyczy wysłania PDF do Base, nie doręczenia klientowi ani przyjęcia przez KSeF.
+
+Wcześniejsze potwierdzenia przekazania są zachowane. Dla starych wysyłek program pokazuje brak daty, ponieważ poprzednia wersja jej nie zapisywała. Aktualizacja dodaje tabelę statusów bez zmiany faktur i numeracji. Dane statusów są zawarte w bazie i pełnej kopii ZIP.
+
 ## Aktualizacja
 
 W poprzedniej wersji pobierz pełną kopię ZIP. Zamknij czarne okno programu, rozpakuj nową paczkę do nowego folderu, uruchom URUCHOM.bat. Dane, dokumenty, kontrahenci, numery i lokalne rozliczenia pozostają w tej samej bazie %LOCALAPPDATA%\CreativeCraftsFaktury\faktury.sqlite3. Schemat jest rozszerzany bez kasowania wcześniejszych tabel. Nie uruchamiaj dwóch wersji równolegle. Klucz Base wpisz raz i zapisz lokalnie.

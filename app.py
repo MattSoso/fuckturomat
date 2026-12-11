@@ -99,6 +99,7 @@ def init():
         pass
     with connect() as c:
         c.executescript('''
+        CREATE TABLE IF NOT EXISTS base_transfers (invoice_id INTEGER PRIMARY KEY, sent_at TEXT, error TEXT);
         CREATE TABLE IF NOT EXISTS settings (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS sequences (year INTEGER PRIMARY KEY, next INTEGER NOT NULL);
@@ -530,6 +531,16 @@ def issue(doc):
         return cur.lastrowid
 
 def upload_invoice(local_id):
+    try:
+        return _upload_invoice(local_id)
+    except Problem as exc:
+        with connect() as c:
+            row=c.execute('SELECT base_id,sent FROM invoices WHERE id=?',(int(local_id),)).fetchone()
+            if row and row['base_id'] and not row['sent']:
+                c.execute("INSERT INTO base_transfers (invoice_id,error) VALUES (?,?) ON CONFLICT(invoice_id) DO UPDATE SET error=excluded.error",(int(local_id),str(exc)))
+        raise
+
+def _upload_invoice(local_id):
     with connect() as c:
         row = c.execute('SELECT * FROM invoices WHERE id=?',(int(local_id),)).fetchone()
     if not row or not row['base_id']:
@@ -558,6 +569,7 @@ def upload_invoice(local_id):
                               'file':'data:'+base64.b64encode(row['pdf']).decode()})
     with connect() as c:
         c.execute('UPDATE invoices SET sent=1 WHERE id=?',(row['id'],))
+        c.execute("INSERT INTO base_transfers (invoice_id,sent_at,error) VALUES (?,?,'') ON CONFLICT(invoice_id) DO UPDATE SET sent_at=excluded.sent_at,error=''",(row['id'],dt.datetime.now().astimezone().isoformat()))
     return {'sent':True}
 
 def backup():
@@ -677,7 +689,7 @@ class Handler(BaseHTTPRequestHandler):
             elif url.path=='/api/invoices':
                 query=urllib.parse.parse_qs(url.query)
                 self.send(katalog.invoice_list(connect,query.get('q',[''])[0],query.get('page',[1])[0],
-                          query.get('status',['all'])[0],query.get('source',['all'])[0],query.get('type',['all'])[0]))
+                          query.get('status',['all'])[0],query.get('source',['all'])[0],query.get('type',['all'])[0],base_filter=query.get('base',['all'])[0]))
             elif url.path=='/api/clients':
                 query=urllib.parse.parse_qs(url.query)
                 self.send(katalog.client_list(connect,query.get('q',[''])[0],query.get('page',[1])[0]))
