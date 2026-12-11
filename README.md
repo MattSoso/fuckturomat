@@ -1,6 +1,6 @@
 # Fuckturomat — CreativeCrafts Faktury
 
-Program do fakturowania uruchamiany lokalnie na Windows. Wersja 0.8.2.
+Program do fakturowania uruchamiany lokalnie na Windows. Wersja 0.8.3.
 
 ## Uruchomienie
 
