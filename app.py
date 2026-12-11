@@ -316,14 +316,21 @@ def prepare_document(data):
             'paid':str(paid),'paid_date':paid_date,'description':str(data.get('description',''))[:2000],
             'payment':str(data.get('payment','Przelew')), 'number':'PODGLĄD', 'currency':'PLN'}
 
+def base_field_set(value):
+    return str(value or '').strip() not in ('', '0')
+
 def base_document(order_id):
     records = base('getInvoices', {'order_id':int(order_id),'get_external_invoices':True,'get_government_data':True}).get('invoices',[])
-    if len(records) != 1 or records[0].get('type') != 'normal':
-        raise Problem('W Base musi istnieć dokładnie jedna zwykła faktura do tego zamówienia. Korekty nie są jeszcze obsługiwane.')
-    inv = records[0]
-    if inv.get('external_invoice_number') or inv.get('external_id'):
+    regular = [record for record in records
+               if str(record.get('order_id')) == str(int(order_id)) and record.get('type') == 'normal']
+    if not regular:
+        raise Problem('Base nie zwrócił zwykłej faktury do tego zamówienia. Sprawdź dokument w Base.')
+    if len(regular) > 1:
+        raise Problem('W Base jest więcej niż jedna zwykła faktura do tego zamówienia. Sprawdź, który dokument ma zostać użyty.')
+    inv = regular[0]
+    if inv.get('external_invoice_number') or base_field_set(inv.get('external_id')):
         raise Problem('Ta faktura ma już numer / powiązanie z zewnętrznym systemem. Nie zastępujemy dokumentów z Fakturowni.')
-    if inv.get('gov_id') or inv.get('gov_status'):
+    if base_field_set(inv.get('gov_id')) or base_field_set(inv.get('gov_status')):
         raise Problem('Ta faktura ma status KSeF. Nie zastępujemy dokumentów przesłanych do KSeF.')
     if inv.get('currency') != 'PLN' or inv.get('invoice_country_code') != 'PL':
         raise Problem('Pierwsza wersja obsługuje wyłącznie krajowe faktury w PLN.')
@@ -331,7 +338,7 @@ def base_document(order_id):
         return dt.datetime.fromtimestamp(int(ts)).date().isoformat() if ts else dt.date.today().isoformat()
     doc = prepare_document({'buyer': {'name':inv.get('invoice_company') or inv.get('invoice_fullname',''),
         'nip':inv.get('invoice_nip',''), 'address':inv.get('invoice_address',''), 'postal':inv.get('invoice_postcode',''),
-        'city':inv.get('invoice_city','')}, 'items':inv.get('items',[]), 'issued':date(inv.get('date_add')),
+        'city':inv.get('invoice_city','')}, 'items':inv.get('items',[]), 'issued':dt.date.today().isoformat(),
         'sold':date(inv.get('date_sell')), 'due':date(inv.get('date_pay_to')), 'payment':inv.get('payment','Przelew')})
     if money(doc['totals']['gross']) != money(inv['total_price_brutto']) or money(doc['totals']['net']) != money(inv['total_price_netto']):
         # Base supplies both unit prices. Gross-based invoices can round differently.
@@ -508,7 +515,7 @@ def issue(doc):
     if any(not doc['buyer'][k] for k in ('name','address','postal','city')):
         raise Problem('Uzupełnij pełny adres nabywcy.')
     if dt.date.fromisoformat(doc['issued']) != dt.date.today():
-        raise Problem('Pierwsza wersja wystawia dokumenty z dzisiejszą datą. Starsze rekordy Base można obejrzeć w podglądzie.')
+        raise Problem('Pierwsza wersja wystawia dokumenty z dzisiejszą datą. Odśwież formularz i przygotuj dokument ponownie.')
     year = dt.date.today().year
     with connect() as c:
         c.execute('BEGIN IMMEDIATE')
@@ -565,10 +572,10 @@ def _upload_invoice(local_id):
     if len(records)!=1 or int(records[0]['order_id']) != row['order_id']:
         raise Problem('Nie znaleziono zgodnego rekordu faktury w Base.')
     remote = records[0]
-    if remote.get('gov_id') or remote.get('gov_status'):
+    if base_field_set(remote.get('gov_id')) or base_field_set(remote.get('gov_status')):
         raise Problem('Rekord ma status KSeF. Wysyłka zatrzymana.')
     external = remote.get('external_invoice_number','')
-    if remote.get('external_id'):
+    if base_field_set(remote.get('external_id')):
         raise Problem('Rekord został powiązany z innym systemem. Wysyłka zatrzymana.')
     if external and external != row['number']:
         raise Problem('W Base znajduje się już inna faktura zewnętrzna. Wysyłka zatrzymana.')

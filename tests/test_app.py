@@ -43,15 +43,21 @@ class Invoices(unittest.TestCase):
             pdf=c.execute('SELECT pdf FROM invoices LIMIT 1').fetchone()[0]
             self.assertTrue(pdf.startswith(b'%PDF'))
     def test_existing_base_invoice_with_both_prices_can_be_issued_and_uploaded(self):
-        record = dict(invoice_id=100, order_id=200, type='normal', currency='PLN',
+        sale = dt.date.today() - dt.timedelta(days=3)
+        older = int(dt.datetime.combine(sale, dt.time(hour=12)).timestamp())
+        record = dict(date_add=older, date_sell=older, external_id='0', gov_status='0', invoice_id=100, order_id=200, type='normal', currency='PLN',
                       invoice_country_code='PL', invoice_fullname='Test', invoice_address='Test 1',
                       invoice_postcode='00-001', invoice_city='Test', total_price_brutto='0.03',
                       total_price_netto='0.02', items=[dict(name='Test', quantity=3,
                       price_brutto='0.01', price_netto='0.01', tax_rate=23)])
         order = dict(currency='PLN', order_id=200)
-        with patch.object(app,'base',side_effect=[{'invoices':[record]}, {'orders':[order]},
+        correction = dict(invoice_id=101, order_id=200, type='correcting')
+        with patch.object(app,'base',side_effect=[{'invoices':[record, correction]}, {'orders':[order]},
                                                   {'invoices':[record]}, {'status':'SUCCESS'}]):
-            iid = app.issue(app.base_document(200))
+            document = app.base_document(200)
+            self.assertEqual(document['issued'],dt.date.today().isoformat())
+            self.assertEqual(document['sold'],sale.isoformat())
+            iid = app.issue(document)
             self.assertTrue(app.upload_invoice(iid)['sent'])
         with app.connect() as c:
             self.assertEqual(c.execute('SELECT sent FROM invoices WHERE id=?',(iid,)).fetchone()[0],1)

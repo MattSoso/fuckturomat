@@ -1,4 +1,4 @@
-# CreativeCrafts Faktury 0.8.1 — Windows
+# CreativeCrafts Faktury 0.8.2 — Windows
 
 Rozpakuj całą paczkę i uruchom URUCHOM.bat. Wymagany Python 3.9.2+ (testowano 3.12); pierwsze uruchomienie instaluje reportlab, lxml i cryptography w prywatnym .venv. To paczka źródłowa z launcherem BAT, bez instalatora EXE. START_WINDOWS.html zawiera instrukcję.
 
@@ -73,7 +73,7 @@ Korekty do Base przekazujesz na razie ręcznie. Program nie podmienia korektą P
 
 ## Base
 
-Klucz wpisuj w panelu; zostanie zapisany w osobnym pliku lokalnym. Pobieranie zamówień nie modyfikuje Base. Lista pokazuje ostatnie 1000 zapisanych zamówień; synchronizacja ma limit 10 000 na operację. Wymagany istniejący nowy zwykły rekord faktury, bez zewnętrznego numeru, powiązania Fakturowni lub statusu KSeF. Dane muszą być krajowe w PLN, daty aktualne, a sumy zgodne z Base.
+Klucz wpisuj w panelu; zostanie zapisany w osobnym pliku lokalnym. Pobieranie zamówień nie modyfikuje Base. Lista pokazuje ostatnie 1000 zapisanych zamówień; synchronizacja ma limit 10 000 na operację. Wymagany istniejący nowy zwykły rekord faktury, bez zewnętrznego numeru, powiązania Fakturowni lub statusu KSeF. Dane muszą być krajowe w PLN, a sumy zgodne z Base. Nowy dokument dostaje bieżącą datę wystawienia i zachowuje datę sprzedaży z Base, także przy starszym zamówieniu.
 
 Przygotuj fakturę z zamówienia. Dla B2B otwórz szczegóły, prześlij XML do produkcyjnego KSeF przez API lub ręcznie. Po potwierdzeniu przyjęcia przekaż PDF do Base. Program przekazuje plik i numer handlowy przez addOrderInvoiceFile; nie aktualizuje pól gov_id/gov_status w Base i nie wysyła bezpośrednio na Allegro. Dystrybucję nadal wykonujesz w Base. Sprawdź wymagania swojej integracji i widoczność finalnego PDF.
 

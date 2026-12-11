@@ -17,7 +17,7 @@ def main():
         print('Wymagany Python 3.9.2 lub nowszy. Zainstaluj Python z python.org.')
         return 1
     python = environment_python(ROOT)
-    print('CreativeCrafts Faktury - Windows 0.8.1', flush=True)
+    print('CreativeCrafts Faktury - Windows 0.8.2', flush=True)
     print('Pierwsze uruchomienie przygotuje biblioteke PDF. Potrzebny internet.', flush=True)
     try:
         if not python.is_file():
