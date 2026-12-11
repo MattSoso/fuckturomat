@@ -334,7 +334,18 @@ def base_document(order_id):
         'city':inv.get('invoice_city','')}, 'items':inv.get('items',[]), 'issued':date(inv.get('date_add')),
         'sold':date(inv.get('date_sell')), 'due':date(inv.get('date_pay_to')), 'payment':inv.get('payment','Przelew')})
     if money(doc['totals']['gross']) != money(inv['total_price_brutto']) or money(doc['totals']['net']) != money(inv['total_price_netto']):
-        raise Problem('Sumy po przeliczeniu różnią się od Base. Sprawdź rabaty i metodę zaokrąglania; dokument nie został wystawiony.')
+        # Base supplies both unit prices. Gross-based invoices can round differently.
+        items = inv.get('items', [])
+        if all('price_brutto' in item for item in items):
+            gross_items = [{k:v for k,v in item.items() if k != 'price_netto'} for item in items]
+            gross_rows, totals = calculate(gross_items)
+            if (money(totals['gross']) == money(inv['total_price_brutto'])
+                    and money(totals['net']) == money(inv['total_price_netto'])):
+                doc.update(items=gross_rows, totals=totals)
+            else:
+                raise Problem('Kwoty netto lub brutto różnią się od faktury w Base. Sprawdź ceny, rabaty i zaokrąglenia.')
+        else:
+            raise Problem('Sumy pozycji nie zgadzają się z fakturą w Base.')
     doc.update(base_id=int(inv['invoice_id']),order_id=int(order_id),base_fingerprint=fingerprint(inv))
     orders=base('getOrders',{'order_id':int(order_id),'get_unconfirmed_orders':False}).get('orders',[])
     if len(orders)!=1 or orders[0].get('currency')!='PLN':

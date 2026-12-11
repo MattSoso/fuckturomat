@@ -12,6 +12,13 @@ vm.createContext(ctx);vm.runInContext(script,ctx);
 vm.runInContext(`state.orders=[{order_id:200,order_source:'shop',invoice_fullname:'Klient'}];state.invoices=[];renderOrders()`,ctx);
 assert(elements.get('ordersRows').innerHTML.includes('Nieprzygotowana'));
 assert(elements.get('ordersRows').innerHTML.includes('Przygotuj fakturę'));
+assert(orderRowOrEmpty().includes('Potwierdź przygotowanie'));
+function orderRowOrEmpty(){return elements.get('ordersRows').innerHTML}
+const realFetch=ctx.fetch;
+ctx.fetch=async(url,opts)=>url==='/api/base-issue'?{ok:true,json:async()=>({error:'Sprawdź dane nabywcy.'})}:realFetch(url,opts);
+await ctx.baseIssue(200,element('button'));
+assert(elements.get('prepare-status-200').textContent.includes('Sprawdź dane nabywcy.'));
+ctx.fetch=realFetch;
 vm.runInContext(`state.invoices=[{id:7,order_id:200,base_id:100,number:'FV/7',sent:0,b2b:false}];renderOrders()`,ctx);
 let orderRow=elements.get('ordersRows').innerHTML;
 assert(orderRow.includes('Przygotowana'));assert(orderRow.includes('FV/7'));assert(orderRow.includes('Nieprzekazana'));assert(orderRow.includes('upload(7,this)'));assert(!orderRow.includes('baseIssue('));

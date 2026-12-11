@@ -1,4 +1,4 @@
-# CreativeCrafts Faktury 0.8 — Windows
+# CreativeCrafts Faktury 0.8.1 — Windows
 
 Rozpakuj całą paczkę i uruchom URUCHOM.bat. Wymagany Python 3.9.2+ (testowano 3.12); pierwsze uruchomienie instaluje reportlab, lxml i cryptography w prywatnym .venv. To paczka źródłowa z launcherem BAT, bez instalatora EXE. START_WINDOWS.html zawiera instrukcję.
 

@@ -42,6 +42,23 @@ class Invoices(unittest.TestCase):
             self.assertEqual(c.execute('SELECT next FROM sequences').fetchone()[0],19)
             pdf=c.execute('SELECT pdf FROM invoices LIMIT 1').fetchone()[0]
             self.assertTrue(pdf.startswith(b'%PDF'))
+    def test_existing_base_invoice_with_both_prices_can_be_issued_and_uploaded(self):
+        record = dict(invoice_id=100, order_id=200, type='normal', currency='PLN',
+                      invoice_country_code='PL', invoice_fullname='Test', invoice_address='Test 1',
+                      invoice_postcode='00-001', invoice_city='Test', total_price_brutto='0.03',
+                      total_price_netto='0.02', items=[dict(name='Test', quantity=3,
+                      price_brutto='0.01', price_netto='0.01', tax_rate=23)])
+        order = dict(currency='PLN', order_id=200)
+        with patch.object(app,'base',side_effect=[{'invoices':[record]}, {'orders':[order]},
+                                                  {'invoices':[record]}, {'status':'SUCCESS'}]):
+            iid = app.issue(app.base_document(200))
+            self.assertTrue(app.upload_invoice(iid)['sent'])
+        with app.connect() as c:
+            self.assertEqual(c.execute('SELECT sent FROM invoices WHERE id=?',(iid,)).fetchone()[0],1)
+        record['total_price_brutto']='2.00'
+        with patch.object(app,'base',return_value={'invoices':[record]}):
+            with self.assertRaises(app.Problem):app.base_document(200)
+
     def test_pdf_failure_does_not_consume_number(self):
         with patch.object(app,'make_pdf',side_effect=RuntimeError('Disk')):
             with self.assertRaises(RuntimeError):app.issue(self.doc())
